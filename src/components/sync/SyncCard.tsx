@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Copy, KeyRound, Link2, LogOut, RefreshCw, Share2, Trash2, Wifi, WifiOff } from 'lucide-react'
+import { Copy, KeyRound, Link2, LogOut, QrCode as QrIcon, RefreshCw, Share2, Trash2, Wifi, WifiOff } from 'lucide-react'
 import { useApp } from '@/components/AppProvider'
 import { buttonClasses } from '@/components/ui'
 import { couple, useCoupleState, type CoupleState } from '@/lib/client/couple'
@@ -10,6 +10,7 @@ import { formatRoomCode, isRoomCode, normalizeRoomCode } from '@/lib/sync/code'
 import { otherOf, type Who } from '@/lib/sync/types'
 import { cn, timeAgo } from '@/lib/utils'
 import { PersonAvatar, WhoPicker } from './People'
+import { QrCode } from './QrCode'
 
 /** Re-renderiza de tempos em tempos (para o "atualizado há 5 s"). */
 function useNow(ms: number) {
@@ -55,6 +56,7 @@ export function SyncStatusLine({ state, className }: { state: CoupleState; class
 /** Convite: link para o outro celular (compartilhar, WhatsApp, copiar) + código. */
 function InvitePanel({ code, inviter, partner }: { code: string; inviter: string; partner: string }) {
   const [msg, setMsg] = useState<string | null>(null)
+  const [showQr, setShowQr] = useState(true)
   const url = inviteUrl(code)
   const text = `${inviter} te chamou pra sala de filmes de vocês 💞 Abre o link e escolhe “Sou ${partner}”:`
 
@@ -101,7 +103,18 @@ function InvitePanel({ code, inviter, partner }: { code: string; inviter: string
         <button type="button" onClick={copy} className={buttonClasses('ghost', 'sm')}>
           <Copy className="h-4 w-4" /> Copiar link
         </button>
+        <button type="button" onClick={() => setShowQr((v) => !v)} aria-expanded={showQr} className={buttonClasses('ghost', 'sm')}>
+          <QrIcon className="h-4 w-4" /> {showQr ? 'Esconder QR code' : 'QR code'}
+        </button>
       </div>
+      {showQr && (
+        <div className="mt-4 flex flex-col items-center gap-3 sm:flex-row sm:items-center">
+          <QrCode value={url} label={`QR code do convite da sala para ${partner}`} className="h-44 w-44 shrink-0 rounded-2xl bg-white p-2 shadow-lg" />
+          <p className="text-center text-sm text-muted sm:text-left">
+            Estão juntinhos? <strong className="text-ink">{partner}</strong>, aponta a câmera do seu celular para este código e toca no link que aparecer. 📷💞
+          </p>
+        </div>
+      )}
       <p className="mt-3 text-xs text-subtle">
         Ou digitem o código em <em>Nossa lista → Tenho um código</em>:{' '}
         <code className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-sm tracking-wider text-ink">{formatRoomCode(code)}</code>
