@@ -1,6 +1,6 @@
 import type { AssistantAnswers } from '@/data/assistant'
 import type { MovieSource } from '@/lib/sources/types'
-import type { BlendResult, MovieDetails, ScoredMovie, SimilarResult } from '@/lib/types'
+import type { BlendResult, CoupleResult, MovieDetails, ScoredMovie, SimilarResult, TasteSignal } from '@/lib/types'
 import type { Weights } from './weights'
 
 export interface EngineOptions {
@@ -29,6 +29,17 @@ export interface AssistantOptions extends EngineOptions {
   seed?: number
 }
 
+export interface CoupleOptions extends EngineOptions {
+  /** Nomes do casal, usados nas explicações ("Evinha vai lembrar de…"). */
+  names?: { a: string; b: string }
+}
+
+/** Sinais de gosto de cada pessoa (corações, "quero ver", votos do Match…). */
+export interface CoupleTastes {
+  a: TasteSignal[]
+  b: TasteSignal[]
+}
+
 /**
  * Contrato de um algoritmo de recomendação. Para criar o seu, implemente esta
  * interface (veja src/lib/engine/README.md) e registre em src/lib/engine/index.ts.
@@ -43,4 +54,9 @@ export interface RecommendationEngine {
   blend(source: MovieSource, refs: MovieDetails[], opts: BlendOptions): Promise<BlendResult>
   /** Recomendações a partir das respostas do assistente ("Me ajuda a escolher"). */
   assistant(source: MovieSource, answers: AssistantAnswers, opts: AssistantOptions): Promise<ScoredMovie[]>
+  /**
+   * "Feito pra vocês" (opcional): aprende o gosto de cada pessoa a partir dos sinais
+   * e recomenda o que agrada aos dois. Quem não implementar usa o casal-v1.
+   */
+  couple?(source: MovieSource, tastes: CoupleTastes, opts: CoupleOptions): Promise<CoupleResult>
 }

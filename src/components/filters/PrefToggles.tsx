@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { Toggle } from '@/components/Toggle'
 import { useApp } from '@/components/AppProvider'
-import { seenIds, useLists, usePrefs, useStreamings } from '@/lib/client/stores'
+import { seenIds, useCoupleState } from '@/lib/client/couple'
+import { usePrefs, useStreamings } from '@/lib/client/stores'
 import { cn } from '@/lib/utils'
 
 /**
@@ -14,15 +15,15 @@ export function usePreferenceParams() {
   const { mode } = useApp()
   const { prefs } = usePrefs()
   const { ids } = useStreamings()
-  const { seen } = useLists()
+  const { doc } = useCoupleState()
   const params = new URLSearchParams()
   const onlyMine = prefs.onlyMine && ids.length > 0
   if (onlyMine) params.set('streamings', ids.join(','))
   if (prefs.hideSeen) {
-    const ex = seenIds(seen, mode)
+    const ex = seenIds(doc, mode)
     if (ex.length) params.set('excluir', ex.slice(0, 200).join(','))
   }
-  return { params, onlyMine, providerIds: ids, hideSeen: prefs.hideSeen, seenCount: seen.length }
+  return { params, onlyMine, providerIds: ids, hideSeen: prefs.hideSeen, seenCount: doc.seen.length }
 }
 
 /** Chaves "Só nos nossos streamings" e "Esconder os que já vimos". */

@@ -2,6 +2,7 @@ import {
   Bookmark,
   Compass,
   Flame,
+  Gift,
   HeartHandshake,
   House,
   LayoutGrid,
@@ -22,6 +23,7 @@ export interface NavItem {
 
 export const NAV: NavItem[] = [
   { href: '/', label: 'Início', short: 'Início', icon: House, mobile: true },
+  { href: '/para-voces', label: 'Feito pra vocês', short: 'Pra vocês', icon: Gift },
   { href: '/cruzar', label: 'Cruzar', short: 'Cruzar', icon: HeartHandshake, mobile: true },
   { href: '/parecidos', label: 'Parecidos', short: 'Parecidos', icon: Sparkles },
   { href: '/explorar', label: 'Explorar', short: 'Explorar', icon: Compass, mobile: true },

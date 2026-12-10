@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Menu, Search, X } from 'lucide-react'
 import { MovieSearch } from '@/components/search/MovieSearch'
+import { LiveBadge } from '@/components/sync/LiveBadge'
 import { cn } from '@/lib/utils'
 import { NAV, SETTINGS_ITEM } from './nav'
 
@@ -18,6 +19,7 @@ export function HeaderActions() {
   return (
     <>
       <div className="flex items-center gap-2">
+        <LiveBadge />
         <MovieSearch
           className="hidden w-64 xl:block"
           placeholder="Buscar filme…"

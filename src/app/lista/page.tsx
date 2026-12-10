@@ -23,7 +23,7 @@ export default function ListaPage() {
             A lista <span className="text-gradient italic">do casal</span>
           </>
         }
-        subtitle="Os filmes que vocês querem ver e os que já viram — com nota em corações."
+        subtitle="Listas do casal: o que vocês querem ver, playlists temáticas e os já vistos — com a nota em corações de cada um."
       />
       <Container>
         <Suspense fallback={<GridSkeleton />}>

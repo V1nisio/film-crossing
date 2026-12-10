@@ -4,7 +4,9 @@ import { AppProvider } from '@/components/AppProvider'
 import { DemoBanner } from '@/components/layout/DemoBanner'
 import { MobileTabBar, SiteHeader } from '@/components/layout/SiteHeader'
 import { SiteFooter } from '@/components/layout/SiteFooter'
+import { CoupleToaster } from '@/components/sync/CoupleToaster'
 import { config, currentSourceId } from '@/lib/config'
+import { syncMode } from '@/lib/sync/store'
 import './globals.css'
 
 const display = Fraunces({
@@ -36,12 +38,13 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html lang="pt-BR" className={`${display.variable} ${sans.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans text-ink">
-        <AppProvider mode={mode} region={config.region}>
+        <AppProvider mode={mode} region={config.region} sync={syncMode()}>
           {mode === 'demo' && <DemoBanner />}
           <SiteHeader />
           <main className="flex-1">{children}</main>
           <SiteFooter mode={mode} />
           <MobileTabBar />
+          <CoupleToaster />
         </AppProvider>
       </body>
     </html>

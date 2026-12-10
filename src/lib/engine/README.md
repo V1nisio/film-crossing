@@ -7,9 +7,11 @@ algoritmo, basta implementar essa interface e registrá-la.
 ```
 src/lib/engine/
 ├── types.ts         ← contrato (RecommendationEngine, opções)
-├── index.ts         ← registro de algoritmos + getEngine()
+├── index.ts         ← registro de algoritmos + getEngine() / getCoupleEngine()
 ├── weights.ts       ← pesos padrão (e o que cada um significa)
-├── heuristic-v0.ts  ← algoritmo atual (blend, similar, assistant)
+├── casal-v1.ts      ← algoritmo padrão: aprende o gosto de cada pessoa ("Feito pra vocês")
+├── taste.ts         ← perfil de gosto (sinais → traços curtidos/não curtidos → chips)
+├── heuristic-v0.ts  ← cruzar, parecidos e assistente (o casal-v1 reaproveita)
 ├── candidates.ts    ← de onde vêm os candidatos
 ├── features.ts      ← transforma um filme em "características"
 ├── similarity.ts    ← compara características (Dice, sobreposição, época…)
@@ -27,6 +29,7 @@ interface RecommendationEngine {
   similar(source, ref, opts): Promise<SimilarResult>      // "Parecidos com…"
   blend(source, refs, opts): Promise<BlendResult>         // "Cruzar" (2+ filmes)
   assistant(source, answers, opts): Promise<ScoredMovie[]> // "Me ajuda a escolher"
+  couple?(source, tastes, opts): Promise<CoupleResult>     // "Feito pra vocês" (opcional)
 }
 ```
 
@@ -69,6 +72,82 @@ interface RecommendationEngine {
    ("Tem o romance de X e o tema “viagem no tempo” de Y"), DNA do casal e o ship.
 10. **Match %**: o score passa por uma sigmoide para virar uma porcentagem amigável.
 
+## `casal-v1`: o algoritmo do casal (padrão)
+
+O `heuristico-v0` compara filmes com filmes. O `casal-v1` aprende **pessoas**: cada uma
+manda sinais sobre filmes, o algoritmo monta o gosto de cada pessoa e recomenda o que agrada às duas.
+Para cruzar, parecidos e assistente ele usa o v0 (é o mesmo objeto, com `couple` a mais).
+
+**Sinais** (`TasteSignal = { id, w }`, `w` de -1 a 1) — o app manda, por pessoa:
+
+| Sinal | Peso |
+| --- | --- |
+| 5 ♥ / 4 ♥ / 3 ♥ / 2 ♥ / 1 ♥ em "Já vimos" | 1 / 0,7 / 0,2 / −0,5 / −0,9 |
+| "Quero ver" | 0,4 |
+| Item da lista sem dono | 0,25 |
+| Like / dislike no Match | 0,3 / −0,35 |
+
+**Como funciona** (`couple()` em `casal-v1.ts`):
+
+1. **Limpa os sinais** (`cleanSignals`): até 40 por pessoa, sem repetir filme (vale o mais
+   forte). Ninguém curtiu nada ainda? Devolve vazio com `meta.coldStart = true` (não é erro).
+2. **Detalha os mais fortes**: até 9 "curti" + 3 "não curti" por pessoa (`getMovies` com
+   `full: true`, que traz a direção e — no TMDB — as recomendações de graça).
+3. **Perfil** (`taste.ts`): para cada traço (gênero, tema, estilo, país, idioma, direção,
+   década), a parcela do que a pessoa curtiu que tem esse traço (`pos`) e a parcela do que
+   a pessoa não curtiu (`neg`). O saldo `net = pos − 0,8 × neg × escala`, em que a escala é
+   "quantos não curti em relação aos curti" — um único 1 ♥ em Titanic no meio de vários
+   romances amados não apaga o gosto por romance. O perfil vira chips (`likes`, `dislikes`
+   e `shared`, o que as duas pessoas curtem).
+4. **Candidatos**: `gatherCandidates` com o filme mais forte de cada pessoa (a função já cruza
+   gêneros e temas dos dois), recomendações dos 3 favoritos seguintes de cada uma, e buscas
+   guiadas pelo perfil: gênero favorito de uma × da outra, temas e países que as duas curtem,
+   direção que aparece em 2+ filmes curtidos, e o gosto dentro dos streamings do casal.
+5. **Pré-seleção barata** (gênero, ano, idioma, sinais) e detalhes de ~40 candidatos.
+6. **Afinidade de cada pessoa** com um candidato:
+   - 62% **vizinhos**: semelhança (`compare`, a mesma do v0) com os filmes que ela curtiu,
+     pesada pela intensidade do sinal (`0,7 × melhor + 0,3 × média dos 3 melhores`);
+   - 38% **encaixe no perfil** (`profileFit`): gêneros, temas/estilo, época, origem e duração
+     contra o saldo de cada traço (traços do que a pessoa não curtiu entram negativos);
+   - **menos** uma penalidade se lembrar muito um filme que a pessoa não curtiu
+     (semelhança acima de 0,38 × intensidade do "não curti").
+7. **Casal = média geométrica** das duas afinidades: só sobe o que agrada às duas pessoas.
+   Se só uma tem "curti", usa a afinidade dessa pessoa com 10% de desconto (`coldStart = true`); os
+   "não curti" de quem ainda não curtiu nada continuam podendo vetar.
+8. **Nota final** = `(1 − quality) × casal + quality × qualidade + bônus` (até +0,08 por
+   gêneros/temas que as duas curtem). A % de cada pessoa usa a mesma régua, então a % do
+   casal sempre fica entre as duas.
+9. **Streamings, diversidade e explicações**: igual ao v0 (filtro com aviso, MMR) e motivos
+   com o lado de cada pessoa (`side` 0 = pessoa 1, 1 = pessoa 2, `'all'` = as duas):
+   "Lembra Vidas Passadas" (o filme curtido mais parecido **no conteúdo**), "Fãs de X curtem",
+   temas, estilo, direção, franquia, país e década que cada uma curte. A frase usa os nomes:
+   "Evinha vai lembrar de Vidas Passadas; Vini, de Interestelar." e `people[i].because`
+   diz qual filme avaliado mais pesou (ou o "não curti" que o filme lembra).
+
+**API**: `GET /api/para-voces?a=550:1,13:0.7,680:-0.9&b=157336:1&nomes=Evinha,Vini&streamings=8,119&meus=1&excluir=1,2&limite=18`
+(aceita `pesos=` e `motor=`; se o motor escolhido não tiver `couple`, usa o casal-v1).
+
+**Terminal** (catálogo demo):
+
+```bash
+npm run testar -- --casal "a=Vidas Passadas:5,Antes do Amanhecer:4,Titanic:1" "b=Interestelar:5,A Origem:4" --nomes Evinha,Vini
+# nota 1–5 = corações · :quero · :lista · :like · :dislike · :0.7 = peso direto · --streamings 8,119
+```
+
+**Para evoluir o casal-v1**
+
+- **Calibrar com os dados de vocês**: guardem, para cada sugestão, se viraram "quero ver"/
+  "vimos e amamos". Com algumas dezenas de exemplos dá para ajustar `NEIGHBOR_SHARE`,
+  `DISLIKE_THRESHOLD`, os pesos dos sinais e os `Weights` para maximizar os acertos.
+- **Modelo por pessoa**: troque a soma de traços por uma regressão logística (traços →
+  curtiu/não curtiu) treinada com os sinais de cada pessoa; a média geométrica continua
+  sendo a "regra do casal".
+- **Tempo**: dê menos peso a sinais antigos (decaimento por data) — o gosto muda.
+- **Exploração**: reserve 1 ou 2 posições para algo fora do perfil (gênero ou país novo)
+  e veja se curtem; é assim que o perfil aprende coisas novas.
+- **Embeddings**: some uma dimensão "vibe" (sinopse + temas em vetores) ao `compare` e ao
+  perfil (média dos vetores do que curtiu).
+
 ## Testando e calibrando
 
 - **Laboratório** (telas Cruzar e Parecidos): sliders para cada peso. A API recebe
@@ -103,9 +182,9 @@ interface RecommendationEngine {
 - **Embeddings de sinopse e temas**: transformar sinopse + tags em vetores (com um
   modelo de embeddings) e usar a distância de cosseno como dimensão "vibe". Resolve
   boa parte da limitação de "estilo" ser aproximado por tags.
-- **Aprender com vocês**: as notas em corações da lista "Já vimos" e os votos do Modo
-  Match são ótimos dados de treino. Comece ajustando os pesos para maximizar a nota dos
-  filmes que vocês amaram; depois, um modelo simples (regressão logística) por casal.
+- **Aprender com vocês**: o `casal-v1` já usa corações, "quero ver" e votos do Match como
+  sinais (veja acima). O próximo passo é calibrar os pesos com o que vocês realmente viram
+  e amaram, e depois um modelo simples (regressão logística) por pessoa.
 - **Filtragem colaborativa**: com várias pessoas usando o app (precisaria de banco de
   dados), "casais parecidos com vocês também curtiram".
 - **LLM como juiz/explicador**: reordenar os 20 primeiros e escrever explicações mais

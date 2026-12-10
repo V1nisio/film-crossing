@@ -128,3 +128,18 @@ export function uniq<T>(arr: T[]): T[] {
 export function formatMs(ms: number): string {
   return ms < 1000 ? `${Math.max(1, Math.round(ms))} ms` : `${(ms / 1000).toFixed(1).replace('.', ',')} s`
 }
+
+/** "agora", "há 5 min", "há 2 h", "ontem", "há 3 dias" ou a data. */
+export function timeAgo(ts: number, now = Date.now()): string {
+  const s = Math.max(0, Math.round((now - ts) / 1000))
+  if (s < 10) return 'agora'
+  if (s < 60) return `há ${s} s`
+  const m = Math.round(s / 60)
+  if (m < 60) return `há ${m} min`
+  const h = Math.round(m / 60)
+  if (h < 24) return `há ${h} h`
+  const d = Math.round(h / 24)
+  if (d === 1) return 'ontem'
+  if (d < 7) return `há ${d} dias`
+  return new Date(ts).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
+}

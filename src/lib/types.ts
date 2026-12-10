@@ -192,3 +192,52 @@ export interface EngineMeta {
   /** Mensagem amigável quando precisamos relaxar algum filtro. */
   notice?: string
 }
+
+/* ------------------------- Algoritmo do casal (gosto) ------------------------- */
+
+/** Quem é quem no casal: 'a' = pessoa 1, 'b' = pessoa 2. */
+export type Who = 'a' | 'b'
+
+/** Sinal de gosto: filme + intensidade (-1 = detestou … 1 = amou). */
+export interface TasteSignal {
+  id: number
+  w: number
+}
+
+export interface PersonFit {
+  who: Who
+  /** Compatibilidade 0–100 com o gosto desta pessoa (null = ainda sem dados dessa pessoa). */
+  match: number | null
+  /** Filme avaliado pela pessoa que mais pesou (liked=false: lembra um que a pessoa não curtiu). */
+  because?: { id: number; title: string; liked: boolean }
+}
+
+export interface CoupleScored extends ScoredMovie {
+  /** [pessoa a, pessoa b] */
+  people: [PersonFit, PersonFit]
+}
+
+export interface TasteChip {
+  label: string
+  kind: 'genre' | 'tag' | 'style' | 'country' | 'era' | 'people'
+  /** Força do traço, 0–1 (sempre positiva, também nos "dislikes"). */
+  weight: number
+}
+
+export interface TasteProfileSummary {
+  who: Who
+  /** Quantos sinais válidos a pessoa tem. */
+  signals: number
+  /** Até 8, mais fortes primeiro. */
+  likes: TasteChip[]
+  /** Até 4, mais fortes primeiro. */
+  dislikes: TasteChip[]
+}
+
+export interface CoupleResult {
+  profiles: [TasteProfileSummary, TasteProfileSummary]
+  /** O que as duas pessoas curtem. */
+  shared: TasteChip[]
+  results: CoupleScored[]
+  meta: EngineMeta & { coldStart?: boolean }
+}

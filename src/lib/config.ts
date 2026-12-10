@@ -7,7 +7,7 @@ import type { SourceId } from './types'
  * - TMDB_API_KEY: "Chave da API" (v3, 32 caracteres) — alternativa
  * - TMDB_REGION: país para streamings/lançamentos (padrão BR)
  * - TMDB_LANGUAGE: idioma das sinopses e títulos (padrão pt-BR)
- * - RECOMMENDER_ENGINE: qual algoritmo usar (padrão "heuristico-v0")
+ * - RECOMMENDER_ENGINE: qual algoritmo usar (padrão "casal-v1"; o "heuristico-v0" continua disponível)
  *
  * Sem token/chave o app roda no MODO DEMONSTRAÇÃO, com um catálogo local.
  */
@@ -18,7 +18,7 @@ export const config = {
   },
   region: (process.env.TMDB_REGION?.trim() || 'BR').toUpperCase(),
   language: process.env.TMDB_LANGUAGE?.trim() || 'pt-BR',
-  engine: process.env.RECOMMENDER_ENGINE?.trim() || 'heuristico-v0',
+  engine: process.env.RECOMMENDER_ENGINE?.trim() || 'casal-v1',
 }
 
 export function hasTmdbCredentials(): boolean {

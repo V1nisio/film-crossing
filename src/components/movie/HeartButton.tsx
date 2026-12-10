@@ -1,32 +1,51 @@
 'use client'
 
 import { Heart } from 'lucide-react'
-import { useLists } from '@/lib/client/stores'
+import { PersonAvatar } from '@/components/sync/People'
+import { couple, useLists } from '@/lib/client/couple'
+import { otherOf } from '@/lib/sync/types'
 import type { CardMovie } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
-/** Coraçãozinho de "quero ver" que fica sobre o pôster. */
+/**
+ * Coraçãozinho de "quero ver" sobre o pôster. Cada um marca o seu: a bolinha
+ * no canto mostra quando o outro também quer (ou quer e você ainda não marcou).
+ */
 export function HeartButton({ movie, className }: { movie: CardMovie; className?: string }) {
-  const { isWanted, toggleWant } = useLists()
-  const active = isWanted(movie)
+  const { wantState, me, doc } = useLists()
+  const st = wantState(movie)
+  const partner = me ? otherOf(me) : null
+  const partnerName = partner ? doc.names[partner] : ''
+
+  const label = st.mine
+    ? st.partner
+      ? `Vocês dois querem ver ${movie.title}. Tirar o meu coração`
+      : `Tirar ${movie.title} da lista`
+    : st.partner
+      ? `${partnerName} quer ver ${movie.title}. Querer também`
+      : `Quero ver ${movie.title}`
+
   return (
     <button
       type="button"
       onClick={(e) => {
         e.preventDefault()
         e.stopPropagation()
-        toggleWant(movie)
+        couple.toggleHeart(movie)
       }}
-      aria-pressed={active}
-      aria-label={active ? `Tirar ${movie.title} da nossa lista` : `Quero ver ${movie.title}`}
-      title={active ? 'Na nossa lista' : 'Quero ver'}
+      aria-pressed={st.mine}
+      aria-label={label}
+      title={st.both ? 'Os dois querem 💞' : st.partner ? `${partnerName} quer ver` : st.mine ? 'Na nossa lista' : 'Quero ver'}
       className={cn(
-        'grid h-9 w-9 place-items-center rounded-full backdrop-blur-md transition-all duration-200 hover:scale-110',
-        active ? 'bg-rose-brand text-white shadow-lg shadow-rose-brand/40' : 'bg-black/45 text-white/90 hover:bg-black/65',
+        'relative grid h-9 w-9 place-items-center rounded-full backdrop-blur-md transition-all duration-200 hover:scale-110',
+        st.mine ? 'bg-rose-brand text-white shadow-lg shadow-rose-brand/40' : 'bg-black/45 text-white/90 hover:bg-black/65',
         className,
       )}
     >
-      <Heart key={String(active)} className={cn('h-[18px] w-[18px]', active && 'animate-pop-in fill-white')} />
+      <Heart key={String(st.mine)} className={cn('h-[18px] w-[18px]', st.mine && 'animate-pop-in fill-white')} />
+      {partner && st.partner && (
+        <PersonAvatar who={partner} name={partnerName} size="xs" className="absolute -right-1.5 -top-1.5 ring-2 ring-wine-900" />
+      )}
     </button>
   )
 }

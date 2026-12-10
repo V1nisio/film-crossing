@@ -1,52 +1,69 @@
 'use client'
 
 import { Check, Heart } from 'lucide-react'
-import { useLists } from '@/lib/client/stores'
+import { AddToListMenu, RatingRows } from '@/components/list/ListBits'
+import { PersonAvatar } from '@/components/sync/People'
+import { buttonClasses } from '@/components/ui'
+import { couple, useLists } from '@/lib/client/couple'
+import { otherOf } from '@/lib/sync/types'
 import type { CardMovie } from '@/lib/types'
 import { cn } from '@/lib/utils'
-import { buttonClasses } from '@/components/ui'
 
-/** Botões "Quero ver" / "Já vimos" + nota do casal em corações. */
+/** Página do filme: "Quero ver" (de cada um), guardar em listas, "Já vimos" e a nota de cada um. */
 export function ListActions({ movie, className }: { movie: CardMovie; className?: string }) {
-  const { isWanted, isSeen, toggleWant, toggleSeen, rate, seen } = useLists()
-  const wanted = isWanted(movie)
-  const watched = isSeen(movie)
-  const hearts = seen.find((m) => m.id === movie.id && m.source === movie.source)?.hearts ?? 0
+  const { wantState, seenItem, me, doc } = useLists()
+  const st = wantState(movie)
+  const seen = seenItem(movie)
+  const names = doc.names
+  const partner = me ? otherOf(me) : null
+
+  const wantLabel = st.mine
+    ? st.both
+      ? 'Os dois querem 💞'
+      : 'Na nossa lista'
+    : st.partner && partner
+      ? `${names[partner]} quer — eu também!`
+      : 'Quero ver'
 
   return (
-    <div className={cn('flex flex-wrap items-center gap-2', className)}>
-      <button
-        type="button"
-        onClick={() => toggleWant(movie)}
-        aria-pressed={wanted}
-        className={buttonClasses(wanted ? 'love' : 'glass', 'md')}
-      >
-        <Heart key={String(wanted)} className={cn('h-4 w-4', wanted && 'animate-pop-in fill-white')} />
-        {wanted ? 'Na nossa lista' : 'Quero ver'}
-      </button>
-      <button
-        type="button"
-        onClick={() => toggleSeen(movie)}
-        aria-pressed={watched}
-        className={buttonClasses(watched ? 'gold' : 'glass', 'md')}
-      >
-        <Check className="h-4 w-4" />
-        {watched ? 'Já vimos' : 'Marcar como visto'}
-      </button>
-      {watched && (
-        <div className="glass flex items-center gap-0.5 rounded-full px-3 py-1.5" aria-label="Nota do casal">
-          <span className="mr-1.5 text-xs text-subtle">Nota do casal</span>
-          {[1, 2, 3, 4, 5].map((n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => rate(movie, n === hearts ? 0 : n)}
-              aria-label={`${n} ${n === 1 ? 'coração' : 'corações'}`}
-              className="p-0.5 transition-transform hover:scale-125"
-            >
-              <Heart className={cn('h-4 w-4', n <= hearts ? 'fill-rose-brand text-rose-brand' : 'text-subtle')} />
-            </button>
+    <div className={cn('space-y-3', className)}>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => couple.toggleHeart(movie)}
+          aria-pressed={st.mine}
+          className={buttonClasses(st.mine ? 'love' : 'glass', 'md')}
+        >
+          <Heart key={String(st.mine)} className={cn('h-4 w-4', st.mine && 'animate-pop-in fill-white')} />
+          {wantLabel}
+        </button>
+        <AddToListMenu movie={movie} />
+        <button
+          type="button"
+          onClick={() => couple.setSeen(movie, !seen)}
+          aria-pressed={Boolean(seen)}
+          className={buttonClasses(seen ? 'gold' : 'glass', 'md')}
+        >
+          <Check className="h-4 w-4" />
+          {seen ? 'Já vimos' : 'Marcar como visto'}
+        </button>
+      </div>
+
+      {st.item && (
+        <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
+          {(['a', 'b'] as const).map((w) => (
+            <span key={w} className="inline-flex items-center gap-1.5">
+              <PersonAvatar who={w} name={names[w]} size="xs" active={st.item!.wants.includes(w)} />
+              {names[w]} {st.item!.wants.includes(w) ? 'quer ver' : 'ainda não marcou'}
+            </span>
           ))}
+        </p>
+      )}
+
+      {seen && (
+        <div className="glass inline-block rounded-2xl px-3 py-2.5">
+          <p className="mb-1.5 text-xs font-semibold text-subtle">Quanto cada um gostou?</p>
+          <RatingRows item={seen} names={names} />
         </div>
       )}
     </div>

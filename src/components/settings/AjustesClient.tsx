@@ -1,12 +1,17 @@
 'use client'
 
-import { Database, Heart, SlidersHorizontal, Trash2, Tv, Users } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Database, Heart, SlidersHorizontal, Smartphone, Trash2, Tv, Users, Wifi } from 'lucide-react'
 import { useApp } from '@/components/AppProvider'
 import { StreamingPicker } from '@/components/StreamingPicker'
+import { PersonAvatar, WhoPicker } from '@/components/sync/People'
+import { SyncCard } from '@/components/sync/SyncCard'
 import { Toggle } from '@/components/Toggle'
 import { buttonClasses } from '@/components/ui'
-import { clearAllLocalData, useCouple, usePrefs, useStreamings } from '@/lib/client/stores'
+import { couple, useCoupleState } from '@/lib/client/couple'
+import { clearAllLocalData, DEFAULT_STREAMINGS, usePrefs, useStreamings } from '@/lib/client/stores'
+import type { Who } from '@/lib/sync/types'
+import { cn } from '@/lib/utils'
 
 function Section({ id, icon, title, subtitle, children }: { id?: string; icon: ReactNode; title: string; subtitle?: ReactNode; children: ReactNode }) {
   return (
@@ -20,11 +25,38 @@ function Section({ id, icon, title, subtitle, children }: { id?: string; icon: R
   )
 }
 
+/** Campo de nome que só salva ao sair (na sala sincronizada vira uma mudança só). */
+function NameField({ who, value }: { who: Who; value: string }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  return (
+    <label className="block">
+      <span className={cn('flex items-center gap-2 text-xs font-semibold', who === 'a' ? 'text-side-a' : 'text-side-b')}>
+        <PersonAvatar who={who} name={draft ?? value} size="xs" /> {who === 'a' ? 'Pessoa 1' : 'Pessoa 2'}
+      </span>
+      <input
+        value={draft ?? value}
+        maxLength={24}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => {
+          if (draft !== null && draft.trim()) couple.setNames({ [who]: draft.trim() })
+          setDraft(null)
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur()
+        }}
+        className="mt-1.5 h-11 w-full rounded-full border border-white/12 bg-white/[0.06] px-4 text-sm outline-none focus:border-rose-soft/60"
+      />
+    </label>
+  )
+}
+
 export function AjustesClient() {
   const { mode, region } = useApp()
   const { ids, toggle, set } = useStreamings()
-  const { names, update } = useCouple()
   const { prefs, update: updatePrefs } = usePrefs()
+  const { doc, me, room } = useCoupleState()
+  const names = doc.names
+  const sameAsDefault = ids.length === DEFAULT_STREAMINGS.length && DEFAULT_STREAMINGS.every((id) => ids.includes(id))
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -34,11 +66,18 @@ export function AjustesClient() {
         subtitle={`Marquem os serviços que vocês assinam (${region}). Eles ganham destaque e viram o filtro “Só nos nossos streamings”.`}
       >
         <StreamingPicker selected={ids} onToggle={toggle} initialCount={16} />
-        {ids.length > 0 && (
-          <button type="button" onClick={() => set([])} className="mt-4 text-xs text-subtle hover:text-rose-soft">
-            Desmarcar todos
-          </button>
-        )}
+        <div className="mt-4 flex flex-wrap gap-4 text-xs">
+          {ids.length > 0 && (
+            <button type="button" onClick={() => set([])} className="text-subtle hover:text-rose-soft">
+              Desmarcar todos
+            </button>
+          )}
+          {!sameAsDefault && (
+            <button type="button" onClick={() => set(DEFAULT_STREAMINGS)} className="text-subtle hover:text-rose-soft">
+              Voltar para Netflix, Disney+ e Prime Video
+            </button>
+          )}
+        </div>
       </Section>
 
       <Section icon={<SlidersHorizontal className="h-6 w-6 text-rose-soft" />} title="Preferências">
@@ -58,22 +97,46 @@ export function AjustesClient() {
         </div>
       </Section>
 
-      <Section icon={<Users className="h-6 w-6 text-rose-soft" />} title="O casal" subtitle="Nomes usados no Modo Match.">
+      <Section
+        icon={<Users className="h-6 w-6 text-rose-soft" />}
+        title="O casal"
+        subtitle={room ? 'Os nomes ficam iguais nos dois celulares.' : 'Nomes usados nas listas, no Match e nas recomendações.'}
+      >
         <div className="grid gap-3 sm:grid-cols-2">
-          {(['a', 'b'] as const).map((k) => (
-            <label key={k} className="block">
-              <span className={k === 'a' ? 'text-xs font-semibold text-side-a' : 'text-xs font-semibold text-side-b'}>
-                {k === 'a' ? 'Pessoa 1' : 'Pessoa 2'}
-              </span>
-              <input
-                value={names[k]}
-                maxLength={20}
-                onChange={(e) => update({ [k]: e.target.value })}
-                className="mt-1.5 h-11 w-full rounded-full border border-white/12 bg-white/[0.06] px-4 text-sm outline-none focus:border-rose-soft/60"
-              />
-            </label>
-          ))}
+          <NameField who="a" value={names.a} />
+          <NameField who="b" value={names.b} />
         </div>
+        <div className="mt-6">
+          <p className="mb-2 flex items-center gap-2 text-sm font-semibold">
+            <Smartphone className="h-4 w-4 text-rose-soft" /> Quem usa este aparelho?
+          </p>
+          <WhoPicker names={names} value={me} onChange={(w) => couple.setMe(w)} size="sm" />
+          {!room && (
+            <button
+              type="button"
+              onClick={() => couple.setMe(null)}
+              aria-pressed={me === null}
+              className={cn(
+                'mt-2 w-full rounded-2xl border px-3 py-2 text-left text-sm transition',
+                me === null ? 'border-gold/60 bg-gold/10 text-ink' : 'border-white/10 text-muted hover:border-white/25',
+              )}
+            >
+              📺 Aparelho dos dois (ex.: a TV ou um celular só)
+            </button>
+          )}
+          <p className="mt-2 text-xs text-subtle">
+            Assim o coração de “quero ver” fica com o nome certo e o algoritmo aprende o gosto de cada um.
+          </p>
+        </div>
+      </Section>
+
+      <Section
+        id="sala"
+        icon={<Wifi className="h-6 w-6 text-rose-soft" />}
+        title="Sala do casal (ao vivo)"
+        subtitle="Os dois celulares com as mesmas listas, atualizando sozinhas."
+      >
+        <SyncCard variant="full" />
       </Section>
 
       <Section
@@ -93,11 +156,11 @@ export function AjustesClient() {
             Criem uma conta grátis em{' '}
             <a href="https://www.themoviedb.org/signup" target="_blank" rel="noreferrer" className="text-rose-soft underline-offset-2 hover:underline">
               themoviedb.org
-            </a>
-            .
+            </a>{' '}
+            (não pede cartão; a chave é gratuita para uso pessoal).
           </li>
           <li>
-            Em <em>Configurações → API</em>, peçam uma chave (uso pessoal/não comercial) e copiem o{' '}
+            Em <em>Configurações → API</em>, peçam uma chave do tipo <strong className="text-ink">Developer</strong> e copiem o{' '}
             <strong className="text-ink">Token de leitura da API</strong> (começa com <code>eyJ</code>).
           </li>
           <li>
@@ -113,13 +176,22 @@ export function AjustesClient() {
 
       <Section icon={<Heart className="h-6 w-6 text-rose-soft" />} title="Onde ficam os dados de vocês?">
         <p className="text-sm text-muted">
-          Lista, notas, streamings e nomes ficam salvos <strong className="text-ink">só neste navegador</strong> (não há login).
-          Para levar a lista para o outro celular, usem “Enviar lista pro amor” na página <em>Nossa lista</em>.
+          {room ? (
+            <>
+              As listas, notas e votos ficam na <strong className="text-ink">sala de vocês no servidor</strong> e numa cópia em cada
+              celular (funciona até sem internet e sincroniza quando ela volta). Streamings e preferências ficam só neste aparelho.
+            </>
+          ) : (
+            <>
+              Por enquanto, tudo fica <strong className="text-ink">só neste navegador</strong> (não há login). Conectem a sala do casal
+              acima para ter as listas iguais nos dois celulares.
+            </>
+          )}
         </p>
         <button
           type="button"
           onClick={() => {
-            if (window.confirm('Apagar lista, notas, streamings e nomes deste aparelho?')) clearAllLocalData()
+            if (window.confirm('Apagar listas, notas, nomes, streamings e preferências DESTE aparelho? (A sala no servidor continua.)')) clearAllLocalData()
           }}
           className={buttonClasses('outline', 'sm', 'mt-4 text-rose-soft')}
         >

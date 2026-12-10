@@ -2,16 +2,17 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Heart, HeartHandshake, Info, RotateCcw, Smartphone, Star, Undo2, X } from 'lucide-react'
+import { ArrowRight, Brain, Heart, HeartHandshake, Info, RotateCcw, Smartphone, Star, Undo2, X } from 'lucide-react'
 import { useApp } from '@/components/AppProvider'
 import { PrefToggles, usePreferenceParams } from '@/components/filters/PrefToggles'
 import { MovieCard, MovieGrid } from '@/components/movie/MovieCard'
 import { Poster } from '@/components/movie/Poster'
 import { buttonClasses, EmptyState, ErrorBox, FloatingHearts } from '@/components/ui'
 import { MOODS } from '@/data/moods'
-import { useCouple, useLists, type SavedMovie } from '@/lib/client/stores'
+import { couple, useCouple, useLists } from '@/lib/client/couple'
 import { fetchJson } from '@/lib/client/useApi'
 import { filtersToParams } from '@/lib/filters'
+import { WISHLIST_ID, type MovieSnap, type ReactionValue } from '@/lib/sync/types'
 import type { CardMovie, Movie, Paged } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { SwipeCard, type Vote } from './SwipeCard'
@@ -38,7 +39,7 @@ function shuffle<T>(arr: T[]): T[] {
   return a
 }
 
-function fromSaved(m: SavedMovie): CardMovie {
+function fromSaved(m: MovieSnap): CardMovie {
   return {
     id: m.id,
     source: m.source,
@@ -58,11 +59,12 @@ function fromSaved(m: SavedMovie): CardMovie {
 }
 
 const voteScore = (v?: Vote) => (v === 'super' ? 2 : v === 'yes' ? 1 : 0)
+const voteValue = (v: Vote): ReactionValue => (v === 'super' ? 2 : v === 'yes' ? 1 : -1)
 
 export function MatchClient() {
   const { mode } = useApp()
   const { names, update } = useCouple()
-  const { want, addManyWant } = useLists()
+  const { wishlist: want } = useLists()
   const pref = usePreferenceParams()
 
   const [phase, setPhase] = useState<Phase>('setup')
@@ -74,6 +76,7 @@ export function MatchClient() {
   const [votes, setVotes] = useState<[Votes, Votes]>([{}, {}])
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  const recorded = useRef(false)
 
   // A cada fase nova (carta, troca de celular, resultado), leva a tela para o topo do jogo.
   const area = useRef<HTMLDivElement>(null)
@@ -85,6 +88,18 @@ export function MatchClient() {
   }, [phase])
 
   const myList = want.filter((m) => m.source === mode)
+
+  // Fim de jogo: os votos de cada um viram "sinais de gosto" para o algoritmo do casal.
+  useEffect(() => {
+    if (phase !== 'result' || recorded.current) return
+    recorded.current = true
+    for (const [i, who] of (['a', 'b'] as const).entries()) {
+      const items = deck
+        .filter((m) => votes[i][m.id])
+        .map((m) => ({ id: m.id, source: m.source, v: voteValue(votes[i][m.id]) }))
+      couple.react(who, items)
+    }
+  }, [phase, deck, votes])
   const player = phase === 'p2' ? 1 : 0
   const playerName = player === 0 ? names.a : names.b
 
@@ -129,6 +144,7 @@ export function MatchClient() {
       setVotes([{}, {}])
       setPos(0)
       setSaved(false)
+      recorded.current = false
       setPhase('p1')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro ao montar as cartas')
@@ -397,7 +413,7 @@ export function MatchClient() {
                   type="button"
                   disabled={saved}
                   onClick={() => {
-                    addManyWant(matches)
+                    couple.addMany(WISHLIST_ID, matches, ['a', 'b'])
                     setSaved(true)
                   }}
                   className={buttonClasses('glass', 'md')}
@@ -424,6 +440,12 @@ export function MatchClient() {
           <RotateCcw className="h-4 w-4" /> Jogar de novo
         </button>
       </div>
+      <p className="flex items-center justify-center gap-2 text-center text-xs text-subtle">
+        <Brain className="h-4 w-4 text-lilac" /> Os votos de {names.a} e {names.b} ensinaram o algoritmo de vocês.{' '}
+        <Link href="/para-voces" className="text-rose-soft underline-offset-2 hover:underline">
+          Ver recomendações
+        </Link>
+      </p>
 
       {matches.length > 1 && (
         <section>
@@ -455,13 +477,22 @@ export function MatchClient() {
 }
 
 function NameInput({ label, tone, value, onChange }: { label: string; tone: 'a' | 'b'; value: string; onChange: (v: string) => void }) {
+  // Guarda o texto enquanto digita e só salva ao sair do campo (a sala sincronizada recebe uma mudança só).
+  const [draft, setDraft] = useState<string | null>(null)
   return (
     <label className="block">
       <span className={cn('text-xs font-semibold uppercase tracking-wider', tone === 'a' ? 'text-side-a' : 'text-side-b')}>{label}</span>
       <input
-        value={value}
+        value={draft ?? value}
         maxLength={20}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => {
+          if (draft !== null && draft.trim()) onChange(draft.trim())
+          setDraft(null)
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur()
+        }}
         className={cn(
           'mt-1.5 h-11 w-full rounded-full border bg-white/[0.06] px-4 text-sm outline-none',
           tone === 'a' ? 'border-side-a/40 focus:border-side-a' : 'border-side-b/40 focus:border-side-b',

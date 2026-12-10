@@ -2,12 +2,12 @@
 
 import Link from 'next/link'
 import { ArrowRight, Sparkles } from 'lucide-react'
-import { useApp } from '@/components/AppProvider'
 import { MovieRow } from '@/components/movie/MovieRow'
 import { ButtonLink } from '@/components/ui'
-import { seenIds, useLists, usePrefs, useStreamings } from '@/lib/client/stores'
+import { useCouple } from '@/lib/client/couple'
 import { useApi } from '@/lib/client/useApi'
-import type { BlendResult, Movie } from '@/lib/types'
+import { useCoupleRecs } from '@/lib/client/useCoupleRecs'
+import type { Movie } from '@/lib/types'
 
 export function TrendingRow() {
   const { data, loading, error } = useApi<{ results: Movie[] }>('/api/tendencias')
@@ -27,42 +27,33 @@ export function TrendingRow() {
   )
 }
 
+const forYouTitle = (
+  <>
+    Feito pra <span className="italic text-rose-soft">vocês</span>
+  </>
+)
+
 /**
- * "Feito pra vocês": cruza até 4 filmes da lista do casal (os mais bem
- * avaliados em "já vimos", ou os últimos de "queremos ver") usando o mesmo
- * algoritmo do Cruzador.
+ * "Feito pra vocês": o algoritmo do casal aprende com o que cada um curtiu
+ * (corações, "quero ver" e votos do Match) e procura o que agrada aos dois.
  */
 export function ForYouRow() {
-  const { mode } = useApp()
-  const { want, seen } = useLists()
-  const { prefs } = usePrefs()
-  const { ids: providers } = useStreamings()
+  const { names } = useCouple()
+  const { data, loading, error, ready, hasTaste, liked } = useCoupleRecs({ limit: 14 })
 
-  const loved = seen
-    .filter((m) => m.source === mode && (m.hearts ?? 0) >= 4)
-    .concat(want.filter((m) => m.source === mode))
-  const seeds = Array.from(new Map(loved.map((m) => [m.id, m])).values()).slice(0, 4)
+  if (!ready) return <MovieRow title={forYouTitle} movies={undefined} loading />
 
-  const params = new URLSearchParams({ ids: seeds.map((m) => m.id).join(','), limite: '14' })
-  if (prefs.onlyMine && providers.length) params.set('streamings', providers.join(','))
-  if (prefs.hideSeen) {
-    const excluded = seenIds(seen, mode)
-    if (excluded.length) params.set('excluir', excluded.slice(0, 150).join(','))
-  }
-  const url = seeds.length >= 2 ? `/api/cruzar?${params}` : null
-  const { data, loading, error } = useApi<BlendResult>(url)
-
-  if (seeds.length < 2) {
+  if (!hasTaste) {
     return (
       <section className="glass relative overflow-hidden rounded-3xl p-6 sm:p-8">
         <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-rose-brand/20 blur-3xl" aria-hidden="true" />
         <p className="mb-2 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-rose-soft">
           <Sparkles className="h-3.5 w-3.5" /> Feito pra vocês
         </p>
-        <h2 className="font-display text-2xl sm:text-3xl">Quanto mais vocês curtem, melhor fica</h2>
+        <h2 className="font-display text-2xl sm:text-3xl">O algoritmo de {names.a} e {names.b} começa aqui</h2>
         <p className="mt-2 max-w-xl text-sm text-muted">
-          Toquem no coração dos filmes que querem ver (ou deem corações aos que já viram). Com 2 ou mais, a gente
-          cruza tudo e monta uma fileira só de vocês aqui.
+          Ele aprende o gosto de cada um: joguem o Match, toquem no coração dos filmes que querem ver ou deem corações aos
+          que já viram. Na hora aparece uma fileira só de vocês aqui.
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
           <ButtonLink href="/match" variant="love" size="sm">
@@ -76,18 +67,24 @@ export function ForYouRow() {
     )
   }
 
-  if (error) return null
-  const names = seeds.slice(0, 3).map((m) => m.title)
+  if (error || (data && !data.results.length)) return null
+
+  const only = liked.a && !liked.b ? 'a' : liked.b && !liked.a ? 'b' : null
+  const subtitle = only
+    ? `Por enquanto só com o gosto de ${names[only]} — ${names[only === 'a' ? 'b' : 'a']}, curte uns filmes também!`
+    : `Misturando o gosto de ${names.a} e ${names.b}`
+
   return (
     <MovieRow
-      title={
-        <>
-          Feito pra <span className="italic text-rose-soft">vocês</span>
-        </>
-      }
-      subtitle={`Cruzando ${names.join(', ')}${seeds.length > 3 ? ' e mais' : ''}`}
+      title={forYouTitle}
+      subtitle={subtitle}
       movies={data?.results.map((r) => r.movie)}
       loading={loading}
+      action={
+        <Link href="/para-voces" className="text-sm font-medium text-rose-soft hover:underline">
+          Ver tudo
+        </Link>
+      }
       renderBadge={(m) => {
         const r = data?.results.find((x) => x.movie.id === m.id)
         return r ? (
