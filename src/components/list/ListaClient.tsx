@@ -231,7 +231,7 @@ export function ListaClient() {
       )}
 
       {/* ------------------------------ Abas ------------------------------ */}
-      <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="tablist" aria-label="Listas">
+      <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Listas">
         {lists.map((l) => (
           <Pill key={l.id} active={current?.id === l.id} onClick={() => selectTab(l.id)}>
             <span aria-hidden="true">{l.emoji}</span> {l.name}
@@ -313,7 +313,7 @@ export function ListaClient() {
       {/* ---------------------------- Ferramentas ---------------------------- */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         {current ? (
-          <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0" aria-label="Filtrar por quem quer ver">
+          <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filtrar por quem quer ver">
             <Pill active={activeFilter === 'todos'} onClick={() => setFilter('todos')} className="py-1.5 text-xs">
               Todos <span className="text-subtle">{counts.todos}</span>
             </Pill>
@@ -434,7 +434,7 @@ export function ListaClient() {
                       className={cn('absolute inset-0 z-10 rounded-2xl transition', picked ? 'bg-rose-brand/25 ring-4 ring-rose-brand' : 'bg-black/30 hover:bg-black/10')}
                     >
                       {picked && (
-                        <span className="absolute left-1/2 top-1/3 grid h-12 w-12 -translate-x-1/2 place-items-center rounded-full bg-rose-brand text-xl font-bold text-white shadow-xl">
+                        <span className="absolute left-1/2 top-1/3 grid h-12 w-12 -translate-x-1/2 place-items-center rounded-full bg-rose-deep text-xl font-bold text-white shadow-xl">
                           {picking.indexOf(m.id) + 1}
                         </span>
                       )}

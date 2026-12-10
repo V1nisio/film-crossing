@@ -20,6 +20,7 @@ export function Poster({
   size = 'w342',
   className,
   showTitle = true,
+  priority = false,
 }: {
   title: string
   year?: number | null
@@ -28,6 +29,8 @@ export function Poster({
   className?: string
   /** Mostrar título no pôster genérico. */
   showTitle?: boolean
+  /** Imagem principal da tela (acima da dobra): carrega já, com prioridade alta. */
+  priority?: boolean
 }) {
   const src = img(path, size)
   if (src) {
@@ -36,7 +39,8 @@ export function Poster({
       <img
         src={src}
         alt={`Pôster de ${title}`}
-        loading="lazy"
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : 'auto'}
         decoding="async"
         className={cn('h-full w-full object-cover', className)}
       />

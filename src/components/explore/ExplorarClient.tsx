@@ -81,12 +81,12 @@ export function ExplorarClient() {
             aria-expanded={panelOpen}
             className={cn(
               'inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition',
-              panelOpen ? 'bg-rose-brand text-white' : 'bg-white/10 text-ink hover:bg-white/15',
+              panelOpen ? 'bg-rose-deep text-white' : 'bg-white/10 text-ink hover:bg-white/15',
             )}
           >
             <SlidersHorizontal className="h-4 w-4" /> Filtros
             {count > 0 && (
-              <span className={cn('grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px]', panelOpen ? 'bg-white text-rose-deep' : 'bg-rose-brand text-white')}>
+              <span className={cn('grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px]', panelOpen ? 'bg-white text-rose-deep' : 'bg-rose-deep text-white')}>
                 {count}
               </span>
             )}

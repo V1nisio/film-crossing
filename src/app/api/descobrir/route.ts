@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server'
-import { errorResponse, json } from '@/lib/api'
+import { cachedJson, errorResponse } from '@/lib/api'
 import { filtersFromParams } from '@/lib/filters'
 import { getSource } from '@/lib/sources'
 import { parseIntList } from '@/lib/utils'
@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   try {
     const page = await getSource().discover(filters)
     if (exclude.size) page.results = page.results.filter((m) => !exclude.has(m.id))
-    return json(page)
+    return cachedJson(page, 'medio')
   } catch (err) {
     return errorResponse(err)
   }

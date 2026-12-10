@@ -15,7 +15,7 @@ export function buttonClasses(variant: Variant = 'love', size: Size = 'md', clas
     size === 'md' && 'h-11 px-5 text-sm',
     size === 'lg' && 'h-13 px-6 text-base',
     variant === 'love' &&
-      'bg-love text-white shadow-[0_10px_30px_-10px_rgba(255,92,138,0.8)] hover:brightness-110 hover:shadow-[0_14px_36px_-10px_rgba(255,92,138,0.95)]',
+      'bg-love text-white shadow-[0_10px_30px_-10px_rgba(255,92,138,0.8)] hover:-translate-y-px hover:shadow-[0_14px_36px_-10px_rgba(255,92,138,0.95)]',
     variant === 'glass' && 'glass text-ink hover:bg-white/10',
     variant === 'ghost' && 'text-muted hover:bg-white/5 hover:text-ink',
     variant === 'outline' && 'border border-white/15 text-ink hover:border-rose-soft/60 hover:bg-white/5',

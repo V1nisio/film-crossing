@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { isAssistantAnswers, type AssistantAnswers } from '@/data/assistant'
-import { badRequest, errorResponse, intParam, json, providerParams } from '@/lib/api'
+import { badRequest, cachedJson, errorResponse, intParam, providerParams } from '@/lib/api'
 import { getEngine } from '@/lib/engine'
 import { getSource } from '@/lib/sources'
 import { parseIntList } from '@/lib/utils'
@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
       exclude: parseIntList(sp.get('excluir')),
       seed: intParam(sp, 'seed', 42),
     })
-    return json({ results })
+    return cachedJson({ results }, 'medio')
   } catch (err) {
     return errorResponse(err)
   }

@@ -57,7 +57,7 @@ async function MovieDetailsView({ params }: { params: Promise<{ id: string }> })
       {/* ------------------------------ Cabeçalho ------------------------------ */}
       <div className="relative overflow-hidden">
         {backdrop ? (
-          <img src={backdrop} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover opacity-30" />
+          <img src={backdrop} alt="" aria-hidden="true" fetchPriority="low" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-30" />
         ) : (
           <div className="absolute inset-0 bg-gradient-to-br from-rose-brand/20 via-lilac/10 to-transparent" aria-hidden="true" />
         )}
@@ -66,7 +66,7 @@ async function MovieDetailsView({ params }: { params: Promise<{ id: string }> })
         <Container className="relative grid gap-8 py-10 sm:py-14 md:grid-cols-[260px_1fr]">
           <div className="mx-auto w-52 md:w-full">
             <div className="aspect-[2/3] overflow-hidden rounded-3xl shadow-[0_30px_60px_-20px_rgba(0,0,0,0.8)] ring-1 ring-white/15">
-              <Poster title={movie.title} year={movie.year} path={movie.posterPath} size="w500" />
+              <Poster title={movie.title} year={movie.year} path={movie.posterPath} size="w500" priority />
             </div>
           </div>
 
@@ -166,7 +166,8 @@ async function MovieDetailsView({ params }: { params: Promise<{ id: string }> })
           {movie.cast.length > 0 && (
             <section>
               <h2 className="mb-3 font-display text-xl">Elenco</h2>
-              <div className="scrollbar-none -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+              {/* Rolável pelo teclado também (setas), por isso o tabIndex. */}
+              <div className="scrollbar-none -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0" tabIndex={0} role="region" aria-label="Elenco">
                 {movie.cast.map((p) => {
                   const photo = img(p.photoPath, 'w185')
                   return (

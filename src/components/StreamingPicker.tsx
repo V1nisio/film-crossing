@@ -77,7 +77,7 @@ export function StreamingPicker({
               <ProviderLogo provider={p} size="sm" />
               <span className="max-w-[9rem] truncate">{p.name}</span>
               {on && (
-                <span className="absolute -right-1.5 -top-1.5 grid h-4 w-4 place-items-center rounded-full bg-rose-brand text-white">
+                <span className="absolute -right-1.5 -top-1.5 grid h-4 w-4 place-items-center rounded-full bg-rose-deep text-white">
                   <Check className="h-3 w-3" />
                 </span>
               )}

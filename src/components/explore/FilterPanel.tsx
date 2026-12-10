@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Ban, X } from 'lucide-react'
 import { Flag } from '@/components/movie/Flag'
 import { StreamingPicker } from '@/components/StreamingPicker'
@@ -40,9 +40,10 @@ function pill(active: boolean, extra?: string) {
 }
 
 function Group({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
+  const id = useId()
   return (
-    <div>
-      <p className="mb-2 flex items-baseline gap-2 text-sm font-semibold">
+    <div role="group" aria-labelledby={id}>
+      <p id={id} className="mb-2 flex items-baseline gap-2 text-sm font-semibold">
         {title}
         {hint && <span className="text-xs font-normal text-subtle">{hint}</span>}
       </p>
@@ -127,7 +128,7 @@ export function FilterPanel({
                     key={mode}
                     type="button"
                     onClick={() => onChange({ ...filters, genreMode: mode === 'and' ? undefined : 'or' })}
-                    className={cn('rounded-full px-3 py-1 transition', active ? 'bg-rose-brand text-white' : 'text-muted hover:text-ink')}
+                    className={cn('rounded-full px-3 py-1 transition', active ? 'bg-rose-deep text-white' : 'text-muted hover:text-ink')}
                   >
                     {label}
                   </button>
@@ -255,6 +256,7 @@ export function FilterPanel({
         <div className="grid gap-7 sm:grid-cols-2">
           <Group title="Idioma original">
             <select
+              aria-label="Idioma original"
               value={filters.language ?? ''}
               onChange={(e) => onChange({ ...filters, language: e.target.value || undefined })}
               className="h-10 w-full rounded-full border border-white/12 bg-wine-800 px-3 text-sm outline-none focus:border-rose-soft/60"

@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server'
-import { errorResponse, intParam, json, providerParams } from '@/lib/api'
+import { cachedJson, errorResponse, intParam, providerParams } from '@/lib/api'
 import { getCoupleEngine } from '@/lib/engine'
 import { MAX_SIGNALS } from '@/lib/engine/taste'
 import { parseWeights } from '@/lib/engine/weights'
@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
         names: parseNames(sp.get('nomes')),
       },
     )
-    return json(result)
+    return cachedJson(result, 'medio')
   } catch (err) {
     return errorResponse(err)
   }

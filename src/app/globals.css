@@ -19,7 +19,8 @@
 
   --color-rose-brand: #ff5c8a;
   --color-rose-soft: #ff9ab6;
-  --color-rose-deep: #d93a69;
+  /* Fundo de botões/estados ativos com texto branco: contraste 4,9:1 (WCAG AA). */
+  --color-rose-deep: #d03064;
   --color-lilac: #b49cff;
   --color-gold: #ffcb80;
   --color-mint: #7ee0b5;
@@ -69,9 +70,11 @@
   }
 }
 
+/* As fontes de emoji vão explícitas na pilha: sem elas, cada trecho com emoji obriga o
+   navegador a procurar uma fonte de reserva no sistema (deixa o primeiro layout bem mais lento). */
 @theme inline {
-  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
-  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 }
 
 :root {
@@ -135,7 +138,8 @@ body::before {
 }
 
 @utility bg-love {
-  background: linear-gradient(120deg, #ff5c8a 0%, #e8457c 45%, #c2459c 100%);
+  /* Texto branco em cima: contraste de 4,6:1 a 5,7:1 em todo o degradê (WCAG AA). */
+  background: linear-gradient(120deg, #d6336c 0%, #c92f6c 45%, #a93a92 100%);
 }
 
 @utility skeleton {

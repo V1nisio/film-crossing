@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server'
-import { badRequest, errorResponse, intParam, json, providerParams } from '@/lib/api'
+import { badRequest, cachedJson, errorResponse, intParam, json, providerParams } from '@/lib/api'
 import { getEngine } from '@/lib/engine'
 import { parseWeights } from '@/lib/engine/weights'
 import { getSource } from '@/lib/sources'
@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
       refWeights: refs.length === 2 ? [1 - balance, balance] : undefined,
       limit: Math.min(intParam(sp, 'limite', 24) ?? 24, 40),
     })
-    return json(result)
+    return cachedJson(result, 'medio')
   } catch (err) {
     return errorResponse(err)
   }

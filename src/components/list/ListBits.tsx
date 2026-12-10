@@ -17,7 +17,7 @@ export function RatingRows({ item, names, compact = false, className }: { item: 
       {(['a', 'b'] as const).map((w) => {
         const r = item.ratings[w] ?? 0
         return (
-          <div key={w} className="flex items-center gap-1.5" aria-label={`Nota de ${names[w]}`}>
+          <div key={w} className="flex items-center gap-1.5" role="group" aria-label={`Nota de ${names[w]}`}>
             <PersonAvatar who={w} name={names[w]} size="xs" title={names[w]} />
             {!compact && <span className="w-20 truncate text-xs text-muted">{names[w]}</span>}
             <div className="flex">
@@ -28,7 +28,7 @@ export function RatingRows({ item, names, compact = false, className }: { item: 
                   onClick={() => couple.rate(item, w, n === r ? 0 : n)}
                   className={cn('transition-transform hover:scale-125', compact ? 'p-px' : 'p-0.5')}
                   aria-label={`${names[w]}: ${n} ${n === 1 ? 'coração' : 'corações'}`}
-                  aria-pressed={n <= r}
+                  aria-pressed={n === r}
                 >
                   <Heart
                     className={cn(
@@ -208,7 +208,7 @@ export function AddToListMenu({ movie, className, align = 'left' }: { movie: Mov
                 </span>
                 <span className="min-w-0 flex-1 truncate">{l.name}</span>
                 <span className="text-xs text-subtle">{l.items.length}</span>
-                <span className={cn('grid h-5 w-5 place-items-center rounded-md border', on ? 'border-rose-brand bg-rose-brand text-white' : 'border-white/20')}>
+                <span className={cn('grid h-5 w-5 place-items-center rounded-md border', on ? 'border-rose-deep bg-rose-deep text-white' : 'border-white/20')}>
                   {on && <Check className="h-3.5 w-3.5" />}
                 </span>
               </button>

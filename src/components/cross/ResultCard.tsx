@@ -70,7 +70,7 @@ const PART_LABELS: { key: keyof ScoreParts; label: string }[] = [
 
 function Breakdown({ result, refs }: { result: ScoredMovie; refs: MovieDetails[] }) {
   return (
-    <div className="mt-3 overflow-x-auto rounded-2xl bg-black/25 p-3 text-xs">
+    <div className="mt-3 overflow-x-auto rounded-2xl bg-black/25 p-3 text-xs" tabIndex={0} role="region" aria-label="Cálculo da compatibilidade">
       <table className="w-full min-w-[18rem] border-separate border-spacing-y-1">
         <thead>
           <tr className="text-left text-subtle">

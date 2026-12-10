@@ -255,7 +255,7 @@ export function MatchClient() {
                 key={n}
                 type="button"
                 onClick={() => setSize(n)}
-                className={cn('h-8 w-10 rounded-full text-sm transition', size === n ? 'bg-rose-brand text-white' : 'bg-white/5 text-muted hover:text-ink')}
+                className={cn('h-8 w-10 rounded-full text-sm transition', size === n ? 'bg-rose-deep text-white' : 'bg-white/5 text-muted hover:text-ink')}
               >
                 {n}
               </button>

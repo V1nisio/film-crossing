@@ -143,3 +143,17 @@ export function timeAgo(ts: number, now = Date.now()): string {
   if (d < 7) return `há ${d} dias`
   return new Date(ts).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' })
 }
+
+/** Branco ou quase-preto: o que der mais contraste (WCAG) sobre a cor de fundo `hex` (#rrggbb). */
+export function readableTextOn(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
+  if (!m) return '#ffffff'
+  const n = parseInt(m[1], 16)
+  const lin = (c: number) => {
+    const s = c / 255
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+  }
+  const lum = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255)
+  const dark = 0.00223 // luminância do vinho-950 (#0e050b)
+  return 1.05 / (lum + 0.05) >= (lum + 0.05) / (dark + 0.05) ? '#ffffff' : '#0e050b'
+}

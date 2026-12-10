@@ -63,7 +63,15 @@ export function AssistenteClient() {
     return (
       <div className="mx-auto max-w-3xl">
         <div className="mb-6 flex items-center justify-between gap-4">
-          <div className="flex gap-1.5" aria-label={`Pergunta ${stepIndex + 1} de ${STEPS.length}`}>
+          <div
+            className="flex gap-1.5"
+            role="progressbar"
+            aria-label="Progresso"
+            aria-valuemin={1}
+            aria-valuemax={STEPS.length}
+            aria-valuenow={stepIndex + 1}
+            aria-valuetext={`Pergunta ${stepIndex + 1} de ${STEPS.length}`}
+          >
             {STEPS.map((s, i) => (
               <span
                 key={s.key}

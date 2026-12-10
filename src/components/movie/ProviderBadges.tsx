@@ -1,5 +1,5 @@
 import type { Provider } from '@/lib/types'
-import { cn, img } from '@/lib/utils'
+import { cn, img, readableTextOn } from '@/lib/utils'
 
 /** Logo de um streaming (do TMDB) ou um selo colorido (modo demo). */
 export function ProviderLogo({ provider, size = 'md' }: { provider: Provider; size?: 'sm' | 'md' | 'lg' }) {
@@ -16,11 +16,14 @@ export function ProviderLogo({ provider, size = 'md' }: { provider: Provider; si
       />
     )
   }
+  const bg = provider.color ?? '#46253d'
   return (
     <span
+      role="img"
+      aria-label={provider.name}
       title={provider.name}
-      className={cn('grid shrink-0 place-items-center rounded-lg font-extrabold text-white ring-1 ring-white/15', dim)}
-      style={{ background: provider.color ?? '#46253d' }}
+      className={cn('grid shrink-0 place-items-center rounded-lg font-extrabold ring-1 ring-white/15', dim)}
+      style={{ background: bg, color: readableTextOn(bg) }}
     >
       {provider.short ?? provider.name.slice(0, 2)}
     </span>
