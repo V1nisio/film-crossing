@@ -15,6 +15,10 @@ import type { CoupleDoc, Op } from './types'
  * Cada sala é um hash no Redis: { v: versão, doc: JSON do CoupleDoc }.
  * Gravar = ler, aplicar as operações e salvar SÓ se a versão não mudou no meio
  * do caminho (compare-and-set em Lua). Se mudou, tenta de novo.
+ *
+ * Custo no plano grátis do Upstash (cada comando conta; um EVAL conta 1 + 1 por
+ * chamada interna): "mudou algo?" sem novidade = 1 comando (HGET); com novidade = 2;
+ * uma gravação ≈ 8 (limite de uso + leitura + compare-and-set).
  */
 
 export interface RoomSnapshot {
@@ -29,6 +33,8 @@ export interface RoomStore {
   kind: 'nuvem' | 'memoria'
   /** Versão atual; o documento só vem junto se a versão for diferente de `since`. */
   poll(code: string, since: number): Promise<PollResult>
+  /** Versão + documento atuais (para gravar). */
+  read(code: string): Promise<PollResult>
   /** Cria a sala; false se o código já existe (ou foi apagado há pouco). */
   create(code: string, doc: CoupleDoc): Promise<boolean>
   cas(code: string, expected: number, doc: CoupleDoc): Promise<CasResult>
@@ -57,13 +63,6 @@ const roomKey = (code: string) => `fc:sala:${code}`
 
 /* ------------------------------- Upstash ------------------------------- */
 
-const LUA_POLL = `
-local v = redis.call('HGET', KEYS[1], 'v')
-if not v then return nil end
-if v == '-1' then return {'-1'} end
-if v == ARGV[1] then return {v} end
-return {v, redis.call('HGET', KEYS[1], 'doc')}`
-
 const LUA_CREATE = `
 if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end
 redis.call('HSET', KEYS[1], 'v', '1', 'doc', ARGV[1])
@@ -89,7 +88,8 @@ function upstashStore(url: string, token: string): RoomStore {
     const res = await fetch(url, {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(command),
+      // A API REST do Upstash recebe o comando como lista de textos.
+      body: JSON.stringify(command.map(String)),
       cache: 'no-store',
     })
     const body = (await res.json().catch(() => ({}))) as { result?: T; error?: string }
@@ -100,15 +100,24 @@ function upstashStore(url: string, token: string): RoomStore {
     return body.result as T
   }
 
+  async function read(code: string): Promise<PollResult> {
+    const [v, doc] = (await call<(string | null)[] | null>(['HMGET', roomKey(code), 'v', 'doc'])) ?? []
+    if (v === null || v === undefined) return { status: 'missing' }
+    if (v === '-1') return { status: 'deleted' }
+    return doc ? { status: 'ok', v: Number(v), doc: JSON.parse(doc) as CoupleDoc } : { status: 'missing' }
+  }
+
   return {
     kind: 'nuvem',
     async poll(code, since) {
-      const r = await call<string[] | null>(['EVAL', LUA_POLL, 1, roomKey(code), String(since)])
-      if (!r) return { status: 'missing' }
-      if (r[0] === '-1') return { status: 'deleted' }
-      const v = Number(r[0])
-      return r[1] ? { status: 'ok', v, doc: JSON.parse(r[1]) as CoupleDoc } : { status: 'ok', v }
+      // O caso comum ("nada mudou") custa um único HGET.
+      const v = await call<string | null>(['HGET', roomKey(code), 'v'])
+      if (v === null) return { status: 'missing' }
+      if (v === '-1') return { status: 'deleted' }
+      if (Number(v) === since) return { status: 'ok', v: since }
+      return read(code)
     },
+    read,
     async create(code, doc) {
       return (await call<number>(['EVAL', LUA_CREATE, 1, roomKey(code), JSON.stringify(doc), ROOM_TTL])) === 1
     },
@@ -142,14 +151,16 @@ const memory = globalThis as typeof globalThis & {
 function memoryStore(): RoomStore {
   const rooms = (memory.__fcRooms ??= new Map())
   const hits = (memory.__fcHits ??= new Map())
+  async function poll(code: string, since: number): Promise<PollResult> {
+    const room = rooms.get(code)
+    if (!room) return { status: 'missing' }
+    if (room.v === -1) return { status: 'deleted' }
+    return room.v === since ? { status: 'ok', v: room.v } : { status: 'ok', v: room.v, doc: JSON.parse(room.doc) as CoupleDoc }
+  }
   return {
     kind: 'memoria',
-    async poll(code, since) {
-      const room = rooms.get(code)
-      if (!room) return { status: 'missing' }
-      if (room.v === -1) return { status: 'deleted' }
-      return room.v === since ? { status: 'ok', v: room.v } : { status: 'ok', v: room.v, doc: JSON.parse(room.doc) as CoupleDoc }
-    },
+    poll,
+    read: (code) => poll(code, -1),
     async create(code, doc) {
       if (rooms.has(code)) return false
       rooms.set(code, { v: 1, doc: JSON.stringify(doc) })
@@ -206,7 +217,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 /** Aplica operações na sala com compare-and-set (tenta de novo se os dois mexerem ao mesmo tempo). */
 export async function updateRoom(store: RoomStore, code: string, ops: Op[]): Promise<PollResult> {
   for (let attempt = 0; attempt < 8; attempt++) {
-    const current = await store.poll(code, -1)
+    const current = await store.read(code)
     if (current.status !== 'ok' || !current.doc) return current.status === 'ok' ? { status: 'missing' } : current
     const now = Date.now()
     let doc = current.doc

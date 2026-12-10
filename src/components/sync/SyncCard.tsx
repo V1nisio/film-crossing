@@ -175,7 +175,7 @@ export function SyncCard({ variant = 'compact' }: { variant?: 'compact' | 'full'
     const partner = otherOf(self)
     const partnerIn = Boolean(doc.joined[partner])
     return (
-      <section className={cn('glass rounded-3xl p-4 sm:p-5', variant === 'full' && 'space-y-4')}>
+      <section className={variant === 'full' ? 'space-y-4' : 'glass rounded-3xl p-4 sm:p-5'}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex -space-x-2">
@@ -266,7 +266,7 @@ export function SyncCard({ variant = 'compact' }: { variant?: 'compact' | 'full'
   if (!sync) {
     if (variant === 'compact') return null
     return (
-      <section className="glass space-y-3 rounded-3xl p-5 text-sm text-muted">
+      <section className="space-y-3 text-sm text-muted">
         <p className="flex items-center gap-2 font-semibold text-gold">
           <WifiOff className="h-4 w-4" /> A sincronização ao vivo ainda não foi ligada neste site
         </p>
@@ -306,30 +306,34 @@ export function SyncCard({ variant = 'compact' }: { variant?: 'compact' | 'full'
     }
   }
 
+  const full = variant === 'full'
+
   return (
-    <section className="glass relative overflow-hidden rounded-3xl p-5 sm:p-6">
-      <div className="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-side-b/15 blur-3xl" aria-hidden="true" />
-      <div className="relative flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-xl">
-          <h2 className="flex items-center gap-2 font-display text-2xl">
-            <Wifi className="h-5 w-5 text-mint" /> Conectem os dois celulares
-          </h2>
-          <p className="mt-1 text-sm text-muted">
-            As listas ficam iguais nos dois e se atualizam sozinhas: o que {names.a} adiciona aparece no celular de{' '}
-            {names.b} em segundos (e vice-versa).
-          </p>
-        </div>
-        {!open && (
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setOpen(true)} className={buttonClasses('love', 'sm')}>
-              Conectar
-            </button>
-            <button type="button" onClick={() => setCodeOpen((v) => !v)} className={buttonClasses('glass', 'sm')}>
-              <KeyRound className="h-4 w-4" /> Tenho um código
-            </button>
+    <section className={full ? '' : 'glass relative overflow-hidden rounded-3xl p-5 sm:p-6'}>
+      {!full && <div className="absolute -right-12 -top-12 h-40 w-40 rounded-full bg-side-b/15 blur-3xl" aria-hidden="true" />}
+      {!full && (
+        <div className="relative flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-xl">
+            <h2 className="flex items-center gap-2 font-display text-2xl">
+              <Wifi className="h-5 w-5 text-mint" /> Conectem os dois celulares
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              As listas ficam iguais nos dois e se atualizam sozinhas: o que {names.a} adiciona aparece no celular de{' '}
+              {names.b} em segundos (e vice-versa).
+            </p>
           </div>
-        )}
-      </div>
+          {!open && (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => setOpen(true)} className={buttonClasses('love', 'sm')}>
+                Conectar
+              </button>
+              <button type="button" onClick={() => setCodeOpen((v) => !v)} className={buttonClasses('glass', 'sm')}>
+                <KeyRound className="h-4 w-4" /> Tenho um código
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {codeOpen && !open && (
         <div className="relative mt-4">
@@ -338,7 +342,7 @@ export function SyncCard({ variant = 'compact' }: { variant?: 'compact' | 'full'
       )}
 
       {open && (
-        <div className="relative mt-5 space-y-4">
+        <div className={cn('relative space-y-4', !full && 'mt-5')}>
           <div>
             <p className="mb-2 text-sm font-semibold">Quem está com este celular?</p>
             <WhoPicker names={names} value={who} onChange={setPicked} />

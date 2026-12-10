@@ -101,8 +101,8 @@ let lastPollAt = 0
 /** IDs do histórico já vistos (para avisar só do que é novo). null = ainda sem base. */
 let knownActivity: Set<string> | null = null
 
-/** Sem mexer no app por 15 min, para de perguntar ao servidor (economiza o plano grátis). */
-const IDLE_PAUSE = 15 * 60_000
+/** Sem mexer no app por 10 min, para de perguntar ao servidor (economiza o plano grátis). */
+const IDLE_PAUSE = 10 * 60_000
 
 function emit() {
   listeners.forEach((l) => l())
@@ -285,7 +285,9 @@ function schedulePoll(delay?: number) {
   if (!state.room || document.hidden) return
   if (Date.now() - lastInteraction > IDLE_PAUSE) return // pausado até mexerem de novo
   const sinceChange = Date.now() - lastChange
-  const base = sinceChange < 60_000 ? 2000 : sinceChange < 5 * 60_000 ? 4000 : 8000
+  // Ritmo: 2 s logo depois de alguma mudança, 5 s com a sala calma, 10 s parada há mais de 5 min.
+  // Tocar na tela já pergunta na hora (ver wake), então a sensação continua de tempo real.
+  const base = sinceChange < 60_000 ? 2000 : sinceChange < 5 * 60_000 ? 5000 : 10_000
   const wait = delay ?? base + Math.min(failures, 5) * 3000
   pollTimer = window.setTimeout(() => void poll(), wait)
 }
