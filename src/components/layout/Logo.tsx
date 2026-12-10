@@ -30,10 +30,10 @@ export function LogoMark({ className }: { className?: string }) {
 
 export function Logo({ className }: { className?: string }) {
   return (
-    <Link href="/" className={cn('group flex items-center gap-2.5', className)} aria-label="Pipoca a Dois — início">
+    <Link href="/" className={cn('group flex items-center gap-2.5', className)} aria-label="Film Crossing — início">
       <LogoMark className="transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6" />
-      <span className="font-display text-xl leading-none tracking-tight">
-        Pipoca <span className="italic text-rose-soft">a Dois</span>
+      <span className="whitespace-nowrap font-display text-xl leading-none tracking-tight">
+        Film <span className="italic text-rose-soft">Crossing</span>
       </span>
     </Link>
   )

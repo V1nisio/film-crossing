@@ -11,7 +11,8 @@ export function SiteFooter({ mode }: { mode: SourceId }) {
             Feito com <Heart className="h-4 w-4 fill-rose-brand text-rose-brand" /> para sessões a dois
           </p>
           <p className="mt-2 leading-relaxed">
-            Protótipo pessoal, sem fins comerciais. A lista de vocês fica salva só neste navegador.
+            Projeto pessoal, sem fins comerciais. As listas ficam neste aparelho — e nos dois celulares, quando vocês
+            conectam a sala do casal.
           </p>
         </div>
         <div className="max-w-md space-y-2 leading-relaxed md:text-right">

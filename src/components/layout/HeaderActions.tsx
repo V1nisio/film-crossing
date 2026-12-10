@@ -21,7 +21,7 @@ export function HeaderActions() {
       <div className="flex items-center gap-2">
         <LiveBadge />
         <MovieSearch
-          className="hidden w-64 xl:block"
+          className="hidden w-52 xl:block 2xl:w-64"
           placeholder="Buscar filme…"
           onSelect={(m) => router.push(`/filme/${m.id}`)}
         />

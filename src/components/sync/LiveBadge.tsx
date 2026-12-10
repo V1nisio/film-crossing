@@ -15,7 +15,7 @@ export function LiveBadge() {
   return (
     <Link
       href="/lista"
-      className="glass relative flex h-10 items-center gap-1.5 rounded-full pl-1.5 pr-2.5 text-xs font-semibold text-muted hover:text-ink"
+      className="glass relative flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full pl-1.5 pr-3 text-xs font-semibold text-muted hover:text-ink"
       title={label}
       aria-label={label}
     >
@@ -27,7 +27,6 @@ export function LiveBadge() {
         {live && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-mint opacity-60" />}
         <span className={cn('relative inline-flex h-2 w-2 rounded-full', live ? 'bg-mint' : status === 'offline' ? 'bg-gold' : 'bg-subtle')} />
       </span>
-      <span className="hidden sm:inline">{live ? 'ao vivo' : status === 'offline' ? 'offline' : '…'}</span>
     </Link>
   )
 }

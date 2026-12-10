@@ -18,7 +18,7 @@ export function DesktopNav({ pathname }: { pathname?: string }) {
             aria-current={active ? 'page' : undefined}
             title={item.label}
             className={cn(
-              'relative rounded-full px-3 py-2 text-sm font-medium transition-colors',
+              'relative whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-medium transition-colors xl:px-3',
               active ? 'bg-white/10 text-ink' : 'text-muted hover:bg-white/5 hover:text-ink',
             )}
           >

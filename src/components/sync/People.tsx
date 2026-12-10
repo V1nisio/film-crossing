@@ -27,8 +27,8 @@ export function PersonAvatar({
             ? 'bg-side-a text-wine-950'
             : 'bg-side-b text-wine-950'
           : who === 'a'
-            ? 'border border-dashed border-side-a/50 text-side-a/60'
-            : 'border border-dashed border-side-b/50 text-side-b/60',
+            ? 'border border-dashed border-side-a/50 bg-wine-900 text-side-a/60'
+            : 'border border-dashed border-side-b/50 bg-wine-900 text-side-b/60',
         className,
       )}
       {...props}
@@ -65,8 +65,8 @@ export function WhoPicker({
             aria-checked={on}
             onClick={() => onChange(w)}
             className={cn(
-              'flex items-center gap-3 rounded-2xl border text-left transition',
-              size === 'md' ? 'px-3 py-3' : 'px-2.5 py-2',
+              'flex min-w-0 rounded-2xl border transition',
+              size === 'md' ? 'flex-col items-center gap-2 px-2 py-3 text-center sm:flex-row sm:gap-3 sm:px-3 sm:text-left' : 'items-center gap-2.5 px-2.5 py-2 text-left',
               on
                 ? w === 'a'
                   ? 'border-side-a bg-side-a/15'
@@ -75,9 +75,9 @@ export function WhoPicker({
             )}
           >
             <PersonAvatar who={w} name={names[w]} size={size === 'md' ? 'md' : 'sm'} />
-            <span className="min-w-0">
+            <span className="min-w-0 max-w-full">
               <span className="block truncate font-semibold">Sou {names[w]}</span>
-              {disabledWho === w && <span className="block text-xs text-subtle">já entrou em outro celular</span>}
+              {disabledWho === w && <span className="block text-xs text-subtle">já está em outro celular</span>}
             </span>
           </button>
         )

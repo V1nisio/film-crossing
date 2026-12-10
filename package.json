@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "testar": "tsx scripts/testar-algoritmo.ts",
+    "testar:sync": "tsx scripts/testar-sync.ts",
+    "testar:sala": "tsx scripts/testar-sala.ts",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {

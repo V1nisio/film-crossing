@@ -11,7 +11,16 @@ import { cn } from '@/lib/utils'
  * Coraçãozinho de "quero ver" sobre o pôster. Cada um marca o seu: a bolinha
  * no canto mostra quando o outro também quer (ou quer e você ainda não marcou).
  */
-export function HeartButton({ movie, className }: { movie: CardMovie; className?: string }) {
+export function HeartButton({
+  movie,
+  className,
+  size = 'md',
+}: {
+  movie: CardMovie
+  /** Posição (ex.: "absolute right-2 top-2"). Sem ela, o botão fica no fluxo. */
+  className?: string
+  size?: 'sm' | 'md' | 'lg'
+}) {
   const { wantState, me, doc } = useLists()
   const st = wantState(movie)
   const partner = me ? otherOf(me) : null
@@ -37,9 +46,10 @@ export function HeartButton({ movie, className }: { movie: CardMovie; className?
       aria-label={label}
       title={st.both ? 'Os dois querem 💞' : st.partner ? `${partnerName} quer ver` : st.mine ? 'Na nossa lista' : 'Quero ver'}
       className={cn(
-        'relative grid h-9 w-9 place-items-center rounded-full backdrop-blur-md transition-all duration-200 hover:scale-110',
+        'grid place-items-center rounded-full backdrop-blur-md transition-all duration-200 hover:scale-110',
+        size === 'sm' ? 'h-8 w-8' : size === 'lg' ? 'h-11 w-11' : 'h-9 w-9',
         st.mine ? 'bg-rose-brand text-white shadow-lg shadow-rose-brand/40' : 'bg-black/45 text-white/90 hover:bg-black/65',
-        className,
+        className ?? 'relative',
       )}
     >
       <Heart key={String(st.mine)} className={cn('h-[18px] w-[18px]', st.mine && 'animate-pop-in fill-white')} />

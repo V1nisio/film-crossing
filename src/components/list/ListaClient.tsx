@@ -166,7 +166,7 @@ export function ListaClient() {
     const url = `${window.location.origin}/lista?importar=${encodeShare(doc, mode)}`
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'Nossa lista de filmes 💕', text: 'Junta essa lista com a sua no Pipoca a Dois:', url })
+        await navigator.share({ title: 'Nossa lista de filmes 💕', text: 'Junta essa lista com a sua no Film Crossing:', url })
         return
       }
       await navigator.clipboard.writeText(url)

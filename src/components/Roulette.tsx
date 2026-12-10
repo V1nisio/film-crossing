@@ -90,7 +90,7 @@ export function Roulette({ movies, title = 'Deixa a sorte escolher' }: { movies:
                 <Link href={`/filme/${movie.id}`} className={buttonClasses('glass', 'md')}>
                   <Info className="h-4 w-4" /> Detalhes
                 </Link>
-                <HeartButton movie={movie} className="h-11 w-11" />
+                <HeartButton movie={movie} size="lg" />
               </>
             )}
           </div>

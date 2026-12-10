@@ -135,7 +135,7 @@ export function ResultCard({ result, refs, rank }: { result: ScoredMovie; refs: 
         <span className="absolute -left-2 -top-2 grid h-7 w-7 place-items-center rounded-full bg-wine-950 text-xs font-bold text-rose-soft ring-1 ring-rose-brand/40">
           {rank}
         </span>
-        <HeartButton movie={m} className="absolute bottom-1.5 right-1.5 h-8 w-8" />
+        <HeartButton movie={m} size="sm" className="absolute bottom-1.5 right-1.5" />
       </div>
 
       <div className="min-w-0 flex-1">

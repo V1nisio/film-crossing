@@ -112,7 +112,9 @@ export function ConectarClient() {
             <PersonAvatar who="b" name={names.b} active={joinedB} size="md" className="ring-2 ring-wine-900" />
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Sala {formatRoomCode(code)}</p>
+            <p className="text-xs font-semibold text-gold">
+              <span className="uppercase tracking-[0.2em]">Sala</span> <span className="font-mono tracking-wider">{formatRoomCode(code)}</span>
+            </p>
             <h2 className="font-display text-2xl leading-tight sm:text-3xl">
               {inviter ? `${inviter} chamou pra sala de vocês 💞` : `Sala de ${names.a} e ${names.b} 💞`}
             </h2>
@@ -120,8 +122,10 @@ export function ConectarClient() {
         </div>
 
         <p className="text-sm text-muted">
-          {countMovies(doc)} {countMovies(doc) === 1 ? 'filme' : 'filmes'} nas listas · {doc.lists.length}{' '}
-          {doc.lists.length === 1 ? 'lista' : 'listas'}. Depois de entrar, tudo que um adiciona aparece no celular do outro.
+          {countMovies(doc) > 0
+            ? `${countMovies(doc)} ${countMovies(doc) === 1 ? 'filme' : 'filmes'} em ${doc.lists.length} ${doc.lists.length === 1 ? 'lista' : 'listas'}. `
+            : 'A sala ainda está vazia. '}
+          Depois de entrar, tudo que um adiciona aparece no celular do outro em segundos.
         </p>
 
         <div>
