@@ -1,0 +1,104 @@
+'use client'
+
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useState } from 'react'
+import { Menu, Search, X } from 'lucide-react'
+import { MovieSearch } from '@/components/search/MovieSearch'
+import { cn } from '@/lib/utils'
+import { NAV, SETTINGS_ITEM } from './nav'
+
+/** Busca do topo + menu do celular. */
+export function HeaderActions() {
+  const router = useRouter()
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const SettingsIcon = SETTINGS_ITEM.icon
+
+  return (
+    <>
+      <div className="flex items-center gap-2">
+        <MovieSearch
+          className="hidden w-64 xl:block"
+          placeholder="Buscar filme…"
+          onSelect={(m) => router.push(`/filme/${m.id}`)}
+        />
+        <button
+          type="button"
+          onClick={() => setSearchOpen((v) => !v)}
+          className="glass grid h-10 w-10 place-items-center rounded-full text-muted hover:text-ink xl:hidden"
+          aria-label="Buscar filme"
+        >
+          {searchOpen ? <X className="h-[18px] w-[18px]" /> : <Search className="h-[18px] w-[18px]" />}
+        </button>
+        <Link
+          href={SETTINGS_ITEM.href}
+          className="glass hidden h-10 w-10 place-items-center rounded-full text-muted hover:text-ink lg:grid"
+          aria-label="Ajustes"
+          title="Ajustes: nossos streamings e preferências"
+        >
+          <SettingsIcon className="h-[18px] w-[18px]" />
+        </Link>
+        <button
+          type="button"
+          onClick={() => setMenuOpen(true)}
+          className="glass grid h-10 w-10 place-items-center rounded-full text-muted hover:text-ink lg:hidden"
+          aria-label="Abrir menu"
+        >
+          <Menu className="h-[18px] w-[18px]" />
+        </button>
+      </div>
+
+      {searchOpen && (
+        <div className="absolute inset-x-0 top-full border-b border-white/10 bg-wine-900/95 px-4 py-3 backdrop-blur-xl xl:hidden">
+          <MovieSearch
+            autoFocus
+            placeholder="Buscar filme…"
+            onSelect={(m) => {
+              setSearchOpen(false)
+              router.push(`/filme/${m.id}`)
+            }}
+          />
+        </div>
+      )}
+
+      {menuOpen && (
+        <div className="fixed inset-0 z-[70] lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            aria-label="Fechar menu"
+            onClick={() => setMenuOpen(false)}
+          />
+          <div className="glass-strong absolute inset-y-0 right-0 flex w-[min(20rem,85vw)] flex-col gap-1 p-4 animate-fade-up">
+            <div className="mb-3 flex items-center justify-between">
+              <span className="font-display text-xl">Menu</span>
+              <button
+                type="button"
+                onClick={() => setMenuOpen(false)}
+                className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-white/5"
+                aria-label="Fechar"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            {[...NAV, SETTINGS_ITEM].map((item) => {
+              const Icon = item.icon
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMenuOpen(false)}
+                  className={cn('flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-muted hover:bg-white/5 hover:text-ink')}
+                >
+                  <Icon className="h-5 w-5 text-rose-soft" />
+                  {item.label}
+                </Link>
+              )
+            })}
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
